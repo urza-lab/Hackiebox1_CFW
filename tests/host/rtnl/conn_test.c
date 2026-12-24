@@ -41,11 +41,19 @@ static int failures;
         }                                               \
     } while (0)
 
+/* a frame that arrives while the task runs, after rx_late_in of its rounds */
+static const uint8_t *rx_late;
+static int rx_late_len, rx_late_in;
 uint32_t tick_ms(void) { return now_ms; }
 uint32_t clock_now(void) { return 1791776107; }
 void vTaskDelay(TickType_t t)
 {
     now_ms += t;
+    if (rx_late_in && !--rx_late_in)
+    {
+        rx = rx_late;
+        rxlen = rx_late_len;
+    }
     if (--loops_left <= 0)
     {
         longjmp(jb, 1);
@@ -583,6 +591,18 @@ int main(void)
     }
     CHECK(res >= 0 && r3[0] == 66 && r3[1] == 1 && r3[2] == 1, "result 66, 1, 1");
     CHECK(find_fn(n, 22, 32261) < 0, "no status record for 66");
+    /* a command is taken within 300 ms, wherever in the second it arrives */
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        uint8_t quick[] = {0, 0, 0, 8, 0x08, 66, 0x10, (uint8_t)(2 + i)};
+        int before = remote_calls;
+        rx_late = quick;
+        rx_late_len = sizeof quick;
+        rx_late_in = 21 + 2 * i; /* within one run: each run looks at once */
+        run(21 + 2 * i + 6);
+        CHECK(remote_calls == before + 1, "command %u after the hello taken within 300 ms", i);
+        run(25);
+    }
     /* status on change, at most once per second */
     wlen = 0;
     int sc = status_calls;

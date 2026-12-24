@@ -449,6 +449,8 @@ static uint32_t status_at;
 static bool status_due;
 static long last_err; /* driver result of the last failed send or receive */
 
+#define REMOTE_POLL_MS 200u /* between two looks for a remote command */
+
 /* F12 frames and commands after the hello of this start. */
 static bool remote_enabled(void)
 {
@@ -888,7 +890,8 @@ static void task(void *arg)
                 break;
             }
         }
-        if (sock >= 0 && !wifi_changed() && now - last_recv >= 1000)
+        /* after the hello the commands of a person who waits for the box */
+        if (sock >= 0 && !wifi_changed() && now - last_recv >= (remote_enabled() ? REMOTE_POLL_MS : 1000u))
         {
             last_recv = now;
             commands();
