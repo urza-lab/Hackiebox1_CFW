@@ -148,10 +148,22 @@ grep "function 3226[34]\|position\|stored position" $B/g2.log
 [ "$(grep -o "function 3226[34]" $B/g2.log | tr '\n' ' ')" = "function 32263 function 32264 function 32263 " ] || { echo "FAIL: late report, query, report"; exit 1; }
 grep -q "stored position, block 20" $B/g2.log && python3 $T/player/tbs.py $X showstate | grep -q "flags 0 base 7 listened 3" || { echo "FAIL: server position not taken"; exit 1; }
 IDLETIME=1 pt $X "0S,0h,0P,8000R" > $B/g3.log
-grep -q "pl: position -1 after 30[0-9][0-9] ms" $B/g3.log && grep -q "stored position, block 29" $B/g3.log || { echo "FAIL: no answer: 3 s, local position"; exit 1; }
+grep -q "pl: position -1 after 30[0-9][0-9] ms" $B/g3.log && grep -q "stored position, block 26" $B/g3.log || { echo "FAIL: no answer: 3 s, local position"; exit 1; }
+# the reading was at block 29 at the removal: the figure goes on a little before what was heard last
+grep -q "pl: removed at 118784" $B/g2.log || { echo "FAIL: the removal of the test before is elsewhere"; exit 1; }
 rm -f $X/CONTENT/D4C3B2A1/500304E0; python3 $T/player/tbs.py $X state $F 0x00c0ffee 25 0 0 0 0
 CLOUD=dl:$TAF DLRATE=200 IDLETIME=1 pt $X "0S,0P,90000R" > $B/g4.log
 grep -q "pl: jump 8192 -> 102400" $B/g4.log || { echo "FAIL: not resumed after downloading up to the position"; exit 1; }
+echo "== player: a figure removed soon after it went on does not wind back, a chapter begun stays"
+xcard; python3 $T/player/tbs.py $X profile $F resume=1; python3 $T/player/tbs.py $X state $F 0x00c0ffee 20 0 0 0 0
+pt $X "0S,0P,400R" > $B/back1.log
+python3 $T/player/tbs.py $X showstate | tee $B/back1.state
+grep -qE "position 2[0-9]( |$)" $B/back1.state || { echo "FAIL: wound back before the start position"; exit 1; }
+xcard; python3 $T/player/tbs.py $X profile $F resume=1
+pt $X "0S,0P,2000F,2300R" > $B/back2.log
+grep "pl: jump\|pl: removed" $B/back2.log; python3 $T/player/tbs.py $X showstate | tee $B/back2.state
+J=$(grep "pl: jump" $B/back2.log | tail -1 | awk '{print $NF / 4096}')
+awk -v j="$J" '{for (i = 1; i < NF; i++) if ($i == "position" && $(i + 1) + 0 >= j + 0 && j > 5) ok = 1} END {exit !ok}' $B/back2.state || { echo "FAIL: back into the chapter before"; exit 1; }
 echo "== EXT F12 player API: status, pause, chapter in the pause, continue, volume, stop, remote play"
 xcard; python3 $T/player/tbs.py $X profile C1C2C3C4500304E0 spk=10
 IDLETIME=1 pt $X "0S,0P,2000i,3000p,4000i,5000n,7000p,8000c,9000v,10000s,11000i,12000r,13000R,14000r,16000i,18000P,20000i" | grep "status\|remote\|pause\|^--- place\|EVENT 1[13]"

@@ -368,6 +368,7 @@ static volatile bool want_card, reading, writing;
 static uint32_t size;       /* Z */
 static uint32_t read_pos;   /* R: offset after the last block read */
 static uint32_t jump_start; /* J: jump start offset, 0 when none */
+static uint32_t play_from;  /* where the playback began or last jumped to */
 static uint64_t end_pos;    /* end of the language chapter, else Z */
 static uint32_t started_ms, last_jump_ms;
 static uint8_t uid_playing[8];
@@ -852,7 +853,7 @@ static bool jump_to(uint32_t offset, const char *what)
     }
     debug_verbose("pl: jump %lu -> %lu\n", (unsigned long)read_pos, (unsigned long)offset);
     debug_verbose("pl: (%s)\n", what);
-    read_pos = offset;
+    read_pos = play_from = offset;
     jump_start = 0; /* J is used only once */
     return true;
 }
@@ -1611,6 +1612,19 @@ static void invalid_block(uint32_t x)
     sd_set_outdated(path, true);
 }
 
+/* The block a figure placed again goes on from. The reading is ahead of
+ * the ear by up to a block (0.3 to 0.4 s) and the output buffers (0.1 s):
+ * a few blocks back, so that about a second is heard twice rather than
+ * missed. Not before the last jump, so that a chapter just begun does not
+ * go on in the one before, and removals in a row do not wind back. */
+#define RESUME_BACK 3u
+static uint32_t resume_position(void)
+{
+    uint32_t b = read_pos / TAF_BLOCK, from = play_from / TAF_BLOCK;
+    b = b > from + RESUME_BACK ? b - RESUME_BACK : from;
+    return b < 2 ? 2 : b;
+}
+
 static bool content_read, content_ended;
 
 static void play_content(void)
@@ -1622,7 +1636,7 @@ static void play_content(void)
     stop_request = false;
     stop_why = "?";
     out = NULL;
-    read_pos = TAF_BLOCK;
+    read_pos = play_from = TAF_BLOCK;
     ahead_len = 0;
     ahead_on = !ram_playing;
     started_ms = last_jump_ms = tick_ms();
@@ -1712,7 +1726,7 @@ static void play_content(void)
             resume.valid = true;
             resume.tag_only = false;
             memcpy(resume.uid, uid_playing, 8);
-            resume.block = read_pos / TAF_BLOCK;
+            resume.block = resume_position();
         }
         st.ending = false;
         unsigned pos = 0;
