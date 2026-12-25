@@ -58,6 +58,21 @@ void debug_printf(const char *f, ...)
 static uint32_t rec_args[16][8];
 static unsigned rec_n, rec_len[16];
 static unsigned goodbyes; /* records 32265 */
+static unsigned cards;    /* records 32266 */
+static uint32_t card_args[4];
+static bool card_mounted = true;
+static uint32_t card_free = SD_FREE_UNKNOWN, card_errors[2];
+bool sd_usage(uint32_t *total_mb, uint32_t *free_mb)
+{
+    *total_mb = 7600;
+    *free_mb = card_free;
+    return card_mounted;
+}
+void sd_errors(uint32_t n[2])
+{
+    n[0] = card_errors[0];
+    n[1] = card_errors[1];
+}
 void log_arg_num(log_args_t *a, int32_t v)
 {
     memcpy(a->data + a->n, &v, 4);
@@ -69,6 +84,13 @@ void log_fn(uint8_t level, uint16_t group, uint16_t function, uint8_t variant, c
     if (level == LOG_INFO && group == 22 && function == 32265)
     {
         goodbyes++;
+        return;
+    }
+    if (level == LOG_INFO && group == 22 && function == 32266)
+    {
+        cards++;
+        CHECK(a->n == 16, "card report: four numbers");
+        memcpy(card_args, a->data, 16);
         return;
     }
     if (level != LOG_INFO || group != 22 || function != 32262 || rec_n >= 16)
@@ -193,11 +215,13 @@ int main(int argc, char **argv)
     printf("B1 start before the hello: no report; at the hello the last measurement (reason 0)\n");
     power_start(NULL);
     run(5000);
-    CHECK(rec_n == 0, "nothing before the hello answer");
+    CHECK(rec_n == 0 && cards == 0, "nothing before the hello answer");
     answered = true;
     run(1000);
     CHECK(rec_n == 1 && rec_len[0] == 20 && rec_args[0][0] == 3900 && rec_args[0][2] == 0 && rec_args[0][4] == 975,
           "reason 0: 3900 mV, ADC value 975");
+    CHECK(cards == 1 && card_args[0] == 7600 && card_args[1] == SD_FREE_UNKNOWN && !card_args[2] && !card_args[3],
+          "card report after the hello, free space unknown yet");
 
     printf("B2 scheduled measurement while playing, about every 121 s (reason 1)\n");
     busy = true;
@@ -206,10 +230,13 @@ int main(int argc, char **argv)
     run(10000);
     CHECK(rec_n == 2 && rec_args[1][2] == 1 && rec_args[1][1] == 0 && rec_args[1][3] == (2u | 6u << 8),
           "reason 1, no flags, load: playing, step 6");
+    CHECK(cards == 1, "card unchanged: no report");
 
     printf("B3 low battery: prompt 3, orange, flag bit 1\n");
     battery_mv = 3650;
+    card_free = 3000;
     run(122000);
+    CHECK(cards == 2 && card_args[1] == 3000, "card report: the free space became known");
     CHECK(prompt_n == 1 && prompts[0] == 3 && low_led, "prompt 3, ready colour orange");
     CHECK(rec_n == 3 && rec_args[2][0] == 3650 && rec_args[2][1] == 2, "reported with the low-battery state");
 
@@ -229,8 +256,15 @@ int main(int argc, char **argv)
     printf("B5 implausible value: flag bit 3, no rule applied\n");
     battery_mv = 2000;
     prompt_n = 0;
+    card_free = 2980;
     run(122000);
+    CHECK(cards == 2, "card moved by less than half a percent: no report");
     CHECK(rec_n == before + 4 && (rec_args[before + 3][1] & 8) && prompt_n == 0, "reported as implausible, no prompt");
+
+    card_errors[1] = 1;
+    run(122000);
+    CHECK(cards == 3 && card_args[1] == 2980 && card_args[3] == 1, "a failed write is reported");
+    before++;
 
     printf("B6 one critical value under load: measured again after 5 s, not off\n");
     battery_mv = 3590;

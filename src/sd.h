@@ -29,6 +29,9 @@ uint32_t sd_sectors(void);
  * failure in the data area; the other failures panic. */
 bool sd_read(uint32_t sector, uint8_t *buf, uint32_t count);
 bool sd_write(uint32_t sector, const uint8_t *buf, uint32_t count);
+/* Transfers that failed since the start, reads [0] and writes [1]: each try
+ * counts, also when the repetition then succeeded. */
+void sd_errors(uint32_t n[2]);
 /* First data sector of the mounted volume: a second failure before it is
  * a panic. Set by the mount (ff.c). */
 void sd_set_system_end(uint32_t first_data_sector);

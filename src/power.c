@@ -38,6 +38,8 @@
 #include "power.h"
 #include "pwrstate.h"
 #include "rtnl.h"
+#include "sd.h"
+#include "sdfiles.h"
 #include "settings.h"
 #include "sound.h"
 #include "tick.h"
@@ -107,6 +109,37 @@ static void report(uint32_t mv, uint32_t adc, bool station, bool ok, uint32_t re
     log_fn(LOG_INFO, 22, 32262, 0, &a);
 }
 
+/* --- card report --- */
+
+/* Size, free space and failed transfers of the card: once after the hello,
+ * then with a measurement when the free space moved by half a percent of
+ * the card or a transfer failed. */
+static void report_card(void)
+{
+    static bool sent;
+    static uint32_t sent_free, sent_errors;
+    uint32_t total, free_mb, n[2];
+    if (!sd_usage(&total, &free_mb))
+    {
+        return;
+    }
+    sd_errors(n);
+    uint32_t moved = free_mb > sent_free ? free_mb - sent_free : sent_free - free_mb;
+    if (sent && n[0] + n[1] == sent_errors && (!moved || moved < total / 200))
+    {
+        return;
+    }
+    sent = true;
+    sent_free = free_mb;
+    sent_errors = n[0] + n[1];
+    log_args_t a = {0};
+    log_arg_num(&a, (int32_t)total);
+    log_arg_num(&a, (int32_t)free_mb);
+    log_arg_num(&a, (int32_t)n[0]);
+    log_arg_num(&a, (int32_t)n[1]);
+    log_fn(LOG_INFO, 22, 32266, 0, &a);
+}
+
 /* A measurement: reported when the hello answer is out, else kept for the
  * report right after it. */
 static void report_measurement(uint32_t mv, bool ok, uint32_t reason)
@@ -121,6 +154,7 @@ static void report_measurement(uint32_t mv, bool ok, uint32_t reason)
     if (ext_hello_answered() && reported_at_hello)
     {
         report(mv, battery_last_raw(), board_on_station(), ok, reason);
+        report_card();
     }
 }
 
@@ -130,6 +164,7 @@ static void report_at_hello(void)
     {
         reported_at_hello = true;
         report(last_mv, last_adc, last_station, last_plausible, 0);
+        report_card();
     }
 }
 

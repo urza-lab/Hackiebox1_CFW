@@ -146,6 +146,14 @@ void sd_set_system_end(uint32_t first_data_sector)
     system_end = first_data_sector;
 }
 
+static volatile uint32_t errors[2]; /* reads, writes */
+
+void sd_errors(uint32_t n[2])
+{
+    n[0] = errors[0];
+    n[1] = errors[1];
+}
+
 static bool sd_access(bool write, uint32_t sector, uint8_t *buf, uint32_t count)
 {
     if (!ready || count == 0)
@@ -161,6 +169,7 @@ static bool sd_access(bool write, uint32_t sector, uint8_t *buf, uint32_t count)
         {
             return true;
         }
+        errors[write]++;
         debug_printf("sd: %s of %lu sectors at %lu: %d (attempt %d)\n", write ? "write" : "read",
                      (unsigned long)count, (unsigned long)sector, e, attempt + 1);
         if (attempt == 1)

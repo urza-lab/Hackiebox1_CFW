@@ -22,6 +22,7 @@
 #include <string.h>
 #include "ff.h"			/* Declarations of FatFs API */
 #include "diskio.h"		/* Declarations of device I/O functions */
+#include "sdfiles.h"	/* CFW: sd_usage() */
 
 
 /*--------------------------------------------------------------------------
@@ -4943,6 +4944,22 @@ FRESULT f_getfree (
 	}
 
 	LEAVE_FF(fs, res);
+}
+
+
+
+/* CFW: size and free space without a scan of the FAT (sdfiles.h). Only whole
+ * words of the file system object are read, so it takes no lock. */
+bool sd_usage (uint32_t* total_mb, uint32_t* free_mb)
+{
+	FATFS *fs = FatFs[0];
+	DWORD nfree;
+
+	if (!fs || !fs->fs_type) return false;
+	nfree = fs->free_clst;
+	*total_mb = (uint32_t)((QWORD)(fs->n_fatent - 2) * fs->csize / 2048);
+	*free_mb = nfree <= fs->n_fatent - 2 ? (uint32_t)((QWORD)nfree * fs->csize / 2048) : SD_FREE_UNKNOWN;
+	return true;
 }
 
 

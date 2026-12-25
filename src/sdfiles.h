@@ -34,6 +34,14 @@ bool sd_room(uint32_t threshold, uint32_t target, volatile bool *stop, uint8_t *
 /* Frees room for a new content file of z bytes. */
 bool sd_room_for(uint32_t z, volatile bool *stop, uint8_t *work);
 
+/* Size and free space of the card in MB as the file system knows them (in
+ * ff.c): it reads nothing, so it never takes long. The free space is unknown
+ * (SD_FREE_UNKNOWN) while the card's own count is missing or invalid, until
+ * the first download or the housekeeping at power-off counts it. False
+ * without a mounted card. */
+#define SD_FREE_UNKNOWN 0xFFFFFFFFu
+bool sd_usage(uint32_t *total_mb, uint32_t *free_mb);
+
 /* outdated mark (hidden attribute). */
 bool sd_outdated(const char *path);
 void sd_set_outdated(const char *path, bool on);

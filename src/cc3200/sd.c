@@ -438,6 +438,14 @@ static xfer_t transfer(bool write, uint32_t sector, uint8_t *buf, uint32_t count
     return res;
 }
 
+static volatile uint32_t errors[2]; /* reads, writes */
+
+void sd_errors(uint32_t n[2])
+{
+    n[0] = errors[0];
+    n[1] = errors[1];
+}
+
 static const char *const xfer_text[] = {"ok", "error", "time-out", "data error"};
 
 /* a failed transfer is followed by a bus recovery and one
@@ -458,6 +466,7 @@ static bool sd_access(bool write, uint32_t sector, uint8_t *buf, uint32_t count)
         {
             return true;
         }
+        errors[write]++;
         debug_printf("sd: %s %lu at %lu: %s, try %d\n", write ? "write" : "read",
                      (unsigned long)count, (unsigned long)sector, xfer_text[r], attempt + 1);
         if (r == X_DATA_ERROR)
