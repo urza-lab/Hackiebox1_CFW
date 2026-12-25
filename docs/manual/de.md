@@ -561,8 +561,10 @@ Fernbedienung:
   Ferne* markiert. Music Assistant kann Musik starten, während eine Figur auf
   der Box steht: Die Figur bleibt dann still, Wegnehmen stoppt die Musik
   nicht, und neu aufgestellt spielt wieder die Figur. Ein Event-Tag muss
-  vorher weg. Wird der Akku tief, kommt nur ein kurzer Ton; die Ansage folgt,
-  wenn die Musik zu Ende ist.
+  vorher weg. Wird der Akku tief, hält die Musik für die
+  Ansage kurz an und spielt dann an derselben Stelle weiter. Bei Inhalten, die
+  das nicht können (von der Karte oder mit mehreren Kapiteln), kommt nur ein
+  kurzer Ton; die Ansage folgt am Ende.
 
 ![Abspielen aus der Bibliothek](img/de/remotelib.png)
 

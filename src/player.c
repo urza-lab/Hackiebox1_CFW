@@ -290,10 +290,12 @@ static void prompt_push(unsigned nn, bool wait)
     CRITICAL_EXIT();
 }
 
-/* The low-battery prompt alone waits for the end of a remote play: nothing
- * starts its content again after a prompt, and the box would switch itself off
- * with charge left. It also waits a moment for the next track. Any other
- * prompt, such as that of the empty battery, ends the wait. */
+/* Nothing starts the content of a remote play again after a prompt cut it, and
+ * the box would switch itself off with charge left. So the low-battery prompt
+ * alone does not cut it: a RAM stream makes a break for it (prompt_between()),
+ * other content plays to its end first. After the end it waits a moment for
+ * the next track. Any other prompt, such as that of the empty battery, comes at
+ * once. */
 #define PROMPT_LOW_BATTERY 3
 #define PROMPT_HOLD_MS 15000
 
@@ -318,9 +320,13 @@ static bool prompt_pending(void)
     return prompt_head != prompt_tail && !prompt_held();
 }
 
+/* the RAM stream of a remote play can make a break; with several chapters the
+ * header, which the prompt overwrites, would have to be kept */
+static bool can_break(void);
+
 void player_prompt(unsigned nn, bool wait)
 {
-    if (nn == PROMPT_LOW_BATTERY && remote_playing)
+    if (nn == PROMPT_LOW_BATTERY && remote_playing && !can_break())
     {
         sound_chime(CHIME_SIGNAL); /* at once, the prompt follows after the content */
     }
@@ -1695,6 +1701,60 @@ static uint32_t resume_position(void)
 
 static bool content_read, content_ended;
 
+#if CFW_RAM_STREAM
+/* A break of a RAM stream for the low-battery prompt: what the prompt
+ * overwrites. Meanwhile the ring keeps the stream and the box reports that it
+ * plays: a player on the server would start the next track otherwise. */
+static struct
+{
+    volatile bool active; /* the prompt plays */
+    bool due, resume;
+    uint32_t pos, size, audio_id, chapters, serial;
+    int16_t gain;
+} between;
+
+static bool can_break(void)
+{
+    return remote_playing && ram_playing && (between.active || hdr.chapters <= 1);
+}
+
+static bool break_due(void)
+{
+    if (prompt_mode || !can_break() || !st.decoding || st.dead || prompt_head == prompt_tail || !prompt_held())
+    {
+        return false;
+    }
+    if (!power_low_battery())
+    {
+        prompt_tail = prompt_head; /* charged meanwhile */
+        return false;
+    }
+    return true;
+}
+
+static void stream_resume(void)
+{
+    between.resume = false;
+    read_pos = between.pos;
+    content_read = true;
+    st.started = st.decoding = true;
+    st.serial = between.serial;
+    st.gain = between.gain;
+    st.last_seq = 0xFFFFFFFEu; /* the next page counts as one after a gap: the decoder starts anew */
+}
+#else
+static bool can_break(void)
+{
+    return false;
+}
+#endif
+
+#if CFW_RAM_STREAM
+#define PLAY_BREAK between.due
+#else
+#define PLAY_BREAK false
+#endif
+
 static void play_content(void)
 {
     dl_starved = false;
@@ -1710,6 +1770,13 @@ static void play_content(void)
     started_ms = last_jump_ms = tick_ms();
     bool ended = false, error = false, started = false;
     uint32_t t0 = tick_ms();
+#if CFW_RAM_STREAM
+    if (between.resume)
+    {
+        stream_resume();
+        started = true;
+    }
+#endif
 
     if (dec_too_small)
     {
@@ -1732,6 +1799,13 @@ static void play_content(void)
         {
             break;
         }
+#if CFW_RAM_STREAM
+        if (break_due())
+        {
+            between.due = true;
+            break; /* what is decoded still plays */
+        }
+#endif
         if (shuf.on && !jump_start && read_pos >= shuf.chap_end && !shuffle_next())
         {
             ended = true; /* as at the end of the content */
@@ -1860,8 +1934,9 @@ static void play_content(void)
     }
     playing = false;
     debug_printf("pl: %s at %lu, %lu ms, %lu pk, max %lu ms, und %lu, rd %lu ms, ra %lu\n",
-                 stop_request ? stop_why : error ? "error"
-                                                 : "end",
+                 stop_request ? stop_why : error       ? "error"
+                                       : PLAY_BREAK ? "break"
+                                                    : "end",
                  (unsigned long)read_pos,
                  (unsigned long)(tick_ms() - t0), (unsigned long)stats.packets, (unsigned long)stats.max_ms,
                  (unsigned long)audio_out_underruns(), (unsigned long)stats.read_max, (unsigned long)stats.ahead);
@@ -2111,6 +2186,47 @@ static void ext_save(const uint8_t uid[8])
     }
 }
 
+#if CFW_RAM_STREAM
+static void play_prompt(unsigned nn, bool wait);
+
+/* the prompt in a break of the stream; true: the stream goes on */
+static bool prompt_between(void)
+{
+    if (!between.due)
+    {
+        return false;
+    }
+    between.due = false;
+    between.pos = read_pos;
+    between.size = size;
+    between.audio_id = hdr.audio_id;
+    between.chapters = hdr.chapters;
+    between.serial = st.serial;
+    between.gain = st.gain;
+    between.active = true;
+    bool loading = downloading;
+    prompt_tail = prompt_head; /* only low-battery prompts, see prompt_held() */
+    play_prompt(PROMPT_LOW_BATTERY, false);
+    size = between.size;
+    end_pos = size;
+    hdr.audio_id = between.audio_id;
+    hdr.num_bytes = 0;
+    hdr.chapters = between.chapters;
+    hdr.chapter[0] = 0;
+    downloading = loading;
+    if (stopped_all)
+    {
+        stopped_all = false; /* the content handles it, as if it came now */
+        stop_all_req = true;
+    }
+    between.resume = true;
+    playing = true;
+    between.active = false;
+    ledui_request(playing_led());
+    return true;
+}
+#endif
+
 /* Plays the open file (state Content). */
 static uint32_t content_t0; /* start_content() began: the "pl: play" line says how long it took */
 
@@ -2183,6 +2299,12 @@ static void play_file(const uint8_t uid[8])
     preparing = false;
     playing = true;
     play_content();
+#if CFW_RAM_STREAM
+    while (prompt_between())
+    {
+        play_content();
+    }
+#endif
     downloading = false;
     if (!stopped_all)
     {
@@ -2713,7 +2835,8 @@ void player_switch_off(void)
 
 int player_remote_stop(void)
 {
-    if (!playing && !preparing)
+    /* in a break for a prompt it ends the stream after the prompt */
+    if (!playing && !preparing && !(remote_playing && can_break()))
     {
         return PLAYER_RC_STATE;
     }
@@ -2768,7 +2891,12 @@ int player_remote_play(const uint8_t uid[8])
 void player_status(player_status_t *s)
 {
     memset(s, 0, sizeof *s);
-    s->state = paused ? 3 : playing      ? 2
+#if CFW_RAM_STREAM
+    bool in_break = between.active;
+#else
+    bool in_break = false;
+#endif
+    s->state = paused ? 3 : playing || in_break ? 2
                         : preparing      ? 4
                         : fig_in.present ? 1
                                          : 0;
@@ -2787,6 +2915,13 @@ void player_status(player_status_t *s)
         s->audio_id = hdr.audio_id;
         s->chapter = pub_chapter;
         s->position = read_pos / TAF_BLOCK;
+#if CFW_RAM_STREAM
+        if (in_break)
+        {
+            s->audio_id = between.audio_id;
+            s->position = between.pos / TAF_BLOCK;
+        }
+#endif
     }
     unsigned path = sound_path();
     s->step = (uint8_t)sound_step(path);
