@@ -588,6 +588,9 @@ marks a package whose page differs from the previous one.
 release, pre-releases with "alpha" in their name as alpha, other pre-releases
 as beta. teddyCloud can download them automatically at an interval.
 
+**Display on the box.** While the box loads and writes an update, the LED
+blinks lilac; then the box restarts. With "Off permanently" it does not blink.
+
 **Safe updates.** The box writes a new build into its free slot and starts it
 once as a trial. If it does not come up properly, the bootloader goes back to
 the previous build on its own; teddyCloud shows *Build … was rolled back* and

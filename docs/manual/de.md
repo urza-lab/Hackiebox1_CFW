@@ -605,6 +605,9 @@ zählen als Release, Pre-Releases mit „alpha“ im Namen als Alpha, andere
 Pre-Releases als Beta. teddyCloud kann sie in einem Intervall automatisch
 laden.
 
+**Anzeige an der Box.** Solange die Box ein Update lädt und schreibt, blinkt
+die LED lila; danach startet sie neu. Bei „Dauerhaft aus“ entfällt das Blinken.
+
 **Sichere Updates.** Die Box schreibt einen neuen Build in ihren freien Slot
 und startet ihn einmal zur Probe. Kommt er nicht sauber hoch, geht der
 Bootloader von selbst zum vorigen Build zurück; teddyCloud zeigt *Build …

@@ -320,12 +320,14 @@ static void begin(led_request_t r)
         ready_begin();
         break;
     case LED_SYNC:
-    case LED_FIRMWARE_DOWNLOAD:
     case LED_CONTENT_DOWNLOAD:
     case LED_POWER_ACTION:
     case LED_CONNECTING:
     case LED_SEARCH:
         blink_begin(BLUE, 0, 0);
+        break;
+    case LED_FIRMWARE_DOWNLOAD:
+        blink_begin(LILAC, 0, 0); /* not the blue of a content: the box restarts after it */
         break;
     case LED_SETUP:
         pat.k = K_PULSE;

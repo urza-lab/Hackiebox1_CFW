@@ -80,6 +80,18 @@ int main(void)
     check("connecting blinks blue", BLUE);
     pass(500);
     check("and dark", OFF);
+    ledui_request(LED_READY_IDLE);
+    ledui_request(LED_FIRMWARE_DOWNLOAD);
+    pass(100);
+    check("a firmware update blinks lilac", LILAC);
+    pass(500);
+    check("and dark", OFF);
+    pass(500);
+    check("and lilac again", LILAC);
+    ledui_request(LED_READY_IDLE);
+    pass(100);
+    check("abandoned: ready again", GREEN);
+    ledui_request(LED_CONTENT_DOWNLOAD);
     ledui_request(LED_READY_STREAM);
     check_steady("a stream is lilac", LILAC);
     ledui_request(LED_ACTIVITY);
