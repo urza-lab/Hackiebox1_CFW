@@ -201,6 +201,10 @@ static volatile bool switch_off; /* F9, until the box is off */
 static volatile bool rc_pause, rc_continue, rc_stop, rc_play;
 static uint8_t rc_uid[8];
 static volatile bool paused, preparing, remote_playing;
+/* Command 71 took the box over from the figure standing on it: until it is
+ * placed again the figure counts as removed, and taking it off changes
+ * nothing. */
+static bool figure_done;
 static volatile uint32_t pub_chapter;
 static bool stopped_all;
 
@@ -247,6 +251,30 @@ static void figure_take(void)
     {
         figure_changed = true;
     }
+}
+
+/* The figure on the box is to be acted on (again). */
+static bool figure_waits(void)
+{
+    return figure_present && !(remote_playing && figure_done);
+}
+
+/* The figure that command 71 took over from was taken off. */
+static bool done_figure_removed(void)
+{
+    if (!remote_playing || !figure_done || !figure_changed)
+    {
+        return false;
+    }
+    figure_done = false;
+    if (figure_present)
+    {
+        figure_removed = false; /* placed again, or another one: it takes over */
+        return false;
+    }
+    figure_changed = figure_removed = false;
+    debug_printf("pl: figure of before removed\n");
+    return true;
 }
 
 static void prompt_push(unsigned nn, bool wait)
@@ -1116,6 +1144,10 @@ static void figure_while_playing(void)
         figure_removed = false; /* the state at the end of the hold counts */
         return;
     }
+    if (done_figure_removed())
+    {
+        return;
+    }
     figure_changed = false;
     if (figure_removed || !figure_present)
     {
@@ -1239,7 +1271,7 @@ static void poll_once(void)
         if (!prompt_mode)
         {
             log_event(EVT_PLAYBACK_STOPPED, NULL);
-            figure_changed = figure_present;
+            figure_changed = figure_waits();
         }
     }
     if ((rc_stop || switch_off) && !stop_request && !prompt_mode)
@@ -1274,7 +1306,7 @@ static void poll_once(void)
         /* the content stops as on removal; the figure is
          * taken as newly placed after the prompt. */
         STOP("prompt");
-        prompt_cut = true;
+        prompt_cut = !remote_playing || figure_waits();
         ledui_request(LED_READY_IDLE);
     }
     sync_request_busy();
@@ -2155,7 +2187,7 @@ static bool prep_poll(bool *removed)
     {
         stop_all_req = false;
         stopped_all = *removed = true;
-        figure_changed = figure_present; /* handled again after setup mode */
+        figure_changed = figure_waits(); /* handled again after setup mode */
         return true;
     }
     if (rc_stop)
@@ -2166,7 +2198,7 @@ static bool prep_poll(bool *removed)
         log_event(EVT_PLAYBACK_STOPPED, NULL);
         return true;
     }
-    if (figure_changed && !figures_held())
+    if (figure_changed && !figures_held() && !done_figure_removed())
     {
         /* held back during an online round */
         figure_changed = false;
@@ -2584,7 +2616,7 @@ static void sync_result(int error, bool user)
 
 /* Command 71: the content of a UID as for a placed figure with
  * 32 zero data bytes, with its profile, until it ends, a stop or a
- * placement. */
+ * placement. A figure that stands on the box already stays silent. */
 static void remote_play(void)
 {
     static const uint8_t zero[32];
@@ -2595,6 +2627,8 @@ static void remote_play(void)
     debug_verbose("pl: remote play\n");
     ledui_request(LED_ACTIVITY);
     log_event(EVT_PLAYBACK_STARTING, u);
+    figure_changed = figure_removed = false; /* a removal while idle */
+    figure_done = figure_present;
     if (!xp_place(u))
     {
         remote_playing = preparing = true;
@@ -2687,7 +2721,7 @@ int player_remote_volume(unsigned step)
 int player_remote_play(const uint8_t uid[8])
 {
     CRITICAL_ENTER();
-    bool ok = !fig_in.present && !busy && !rc_play;
+    bool ok = !xp_event_stands() && !busy && !rc_play;
     if (ok)
     {
         memcpy(rc_uid, uid, 8);
@@ -2810,7 +2844,8 @@ static void task(void *arg)
         {
             rc_play = false;
             figure_take();
-            if (!figure_present && !prompt_pending() && !figures_held() && !startup_hold)
+            /* a figure just placed goes first */
+            if (!(figure_present && figure_changed) && !xp_event_stands() && !prompt_pending() && !figures_held() && !startup_hold)
             {
                 remote_play();
             }

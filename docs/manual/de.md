@@ -556,8 +556,12 @@ Fernbedienung:
 - **Lautstärke**-Regler.
 - **Inhalt abspielen:** einen Tonie wählen und seinen Inhalt ohne die Figur
   abspielen, oder **Aus der Bibliothek**: jede TAF oder Playlist der
-  Bibliothek. Beides geht nur, wenn die Box bereit ist und keine Figur
-  aufliegt. So gestartete Inhalte sind als *aus der Ferne* markiert.
+  Bibliothek. Beides geht nur, wenn die Box bereit ist; diese Seite verlangt
+  auch, eine Figur zuerst wegzunehmen. So gestartete Inhalte sind als *aus der
+  Ferne* markiert. Music Assistant kann Musik starten, während eine Figur auf
+  der Box steht: Die Figur bleibt dann still, Wegnehmen stoppt die Musik
+  nicht, und neu aufgestellt spielt wieder die Figur. Ein Event-Tag muss
+  vorher weg.
 
 ![Abspielen aus der Bibliothek](img/de/remotelib.png)
 

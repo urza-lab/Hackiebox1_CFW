@@ -895,6 +895,11 @@ const ext_settings_t *xp_profile(void)
     return &fig;
 }
 
+bool xp_event_stands(void)
+{
+    return ev.on;
+}
+
 void xp_remove(void)
 {
     if (ev.on)

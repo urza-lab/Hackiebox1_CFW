@@ -106,7 +106,7 @@ int player_remote_continue(void);             /* 66: while paused */
 int player_remote_stop(void);                 /* 67: while content plays or is paused */
 int player_remote_chapter(bool forward);      /* 68, 69: as a slap, with its chime */
 int player_remote_volume(unsigned step);      /* 70: 1 when the limit capped it */
-int player_remote_play(const uint8_t uid[8]); /* 71: no figure on the box, idle */
+int player_remote_play(const uint8_t uid[8]); /* 71: idle, no event tag on the box */
 
 /* The player status without the battery. The log activity polls it
  * about once per second and sends the record when state, uid, chapter or

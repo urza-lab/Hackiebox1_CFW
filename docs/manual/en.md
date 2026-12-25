@@ -542,8 +542,11 @@ The slider icon on the card of a connected box opens the remote control:
 - **Volume** slider.
 - **Play content:** choose a tonie and play its content without the figure on
   the box, or **From the library**: any TAF or playlist of the library.
-  Both need the box to be ready and without a figure on it. A content played
-  this way is marked *played remotely*.
+  Both need the box to be ready, and this page also asks to take a figure off
+  first. A content played this way is marked *played remotely*. Music
+  Assistant can start music while a figure stands on the box: the figure then
+  stays silent, taking it off does not stop the music, and placing it again
+  plays the figure. An event tag has to come off first.
 
 ![Playing from the library](img/en/remotelib.png)
 

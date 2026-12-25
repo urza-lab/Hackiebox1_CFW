@@ -28,6 +28,9 @@ bool xp_poll(void);
 bool xp_place(const uint8_t uid[8]);
 const ext_settings_t *xp_profile(void);
 
+/* An event tag stands on the box; read-only, for the log activity as well. */
+bool xp_event_stands(void);
+
 /* The tag on the box was removed (acted on). */
 void xp_remove(void);
 

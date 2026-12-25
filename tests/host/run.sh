@@ -99,6 +99,7 @@ echo "== EXT F14 global tag: idle power-off 1440 min on the station, then back t
 xcard; python3 $T/player/tbs.py $X global idlebat=30
 python3 $T/player/tbs.py $X event $E 18:0:1440 17:0:0
 pt $X "0S,0Q,1000R" | grep "written\|feedback"; python3 $T/player/tbs.py $X show global
+IDLETIME=1 pt $X "0S,0Q,0r,1000R,0r" | grep "^--- remote" | tr '\n' ' ' | grep "> 1 .*> 0" || { echo "FAIL: a remote play and an event tag"; touch $B/player.failed; }
 echo "== EXT F15 global tag until switch-off: slap and volume lock; a lasting volume unlock ends only its temporary value"
 xcard; python3 $T/player/tbs.py $X event $E 13:1:0 15:1:0 temp=1; python3 $T/player/tbs.py $X event C1C2C3C4500304E0 15:2:0
 pt $X "0S,0Q,0i,1000R,0K,0i,1000R,0i,0O,0i" > $B/f15.log; grep "written\|feedback\|status" $B/f15.log; python3 $T/player/tbs.py $X show global
@@ -168,6 +169,21 @@ awk -v j="$J" '{for (i = 1; i < NF; i++) if ($i == "position" && $(i + 1) + 0 >=
 echo "== EXT F12 player API: status, pause, chapter in the pause, continue, volume, stop, remote play"
 xcard; python3 $T/player/tbs.py $X profile C1C2C3C4500304E0 spk=10
 IDLETIME=1 pt $X "0S,0P,2000i,3000p,4000i,5000n,7000p,8000c,9000v,10000s,11000i,12000r,13000R,14000r,16000i,18000P,20000i" | grep "status\|remote\|pause\|^--- place\|EVENT 1[13]"
+echo "== EXT F12: remote play while a figure stands on the box: it plays; taking the figure off changes nothing, placed again it takes over"
+xcard
+fig() { # name, script, the states expected one after the other (state and first UID byte)
+    IDLETIME=1 pt $X "$2" > $B/fig.$1.log
+    got=$(awk '/^--- status/ {printf "%s%s ", $4, substr($6, 1, 2)}' $B/fig.$1.log)
+    echo "$1: $got"
+    [ "$got" = "$3 " ] || { echo "FAIL: $1, expected $3"; touch $B/player.failed; }
+}
+fig standing "0S,0P,2000i,2500s,3000i,3500r,5000i,6000R,7000i" "2D4 1D4 2C1 2C1"
+fig again "0S,0P,2500s,3500r,5000R,6000P,7000i" "2D4"
+fig again-at-once "0S,0P,2500s,3500r,5000R,5000P,7000i" "2D4"
+fig other "0S,0K,2500s,3500r,5000P,7000i" "2D4"
+fig stop "0S,0P,2500s,3500r,5000s,5500i,6000R,6500i" "1D4 000"
+fig prompt "0S,0P,2500s,3500r,5000X,9000i" "1D4"
+fig busy "0S,0P,2000r,3000i" "2D4"
 rm -rf $B/ccard && mkdir -p $B/ccard/CONTENT/D4C3B2A1 && cp "$TAF" $B/ccard/CONTENT/D4C3B2A1/500304E0
 gcc $SAN $DEF -I$T/cloud/inc -Itests/host/inc -Isrc -Isrc/cc3200 -o $B/cloud_test $T/cloud/harness.c src/cc3200/flashfs.c src/sdfiles.c src/taf.c src/clock.c
 echo "== cloud"
