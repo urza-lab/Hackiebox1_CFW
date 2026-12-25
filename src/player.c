@@ -205,6 +205,7 @@ static volatile bool paused, preparing, remote_playing;
  * placed again the figure counts as removed, and taking it off changes
  * nothing. */
 static bool figure_done;
+static volatile uint32_t remote_end; /* when a remote play ended, 0: hold no prompt for the next one */
 static volatile uint32_t pub_chapter;
 static bool stopped_all;
 
@@ -289,13 +290,40 @@ static void prompt_push(unsigned nn, bool wait)
     CRITICAL_EXIT();
 }
 
+/* The low-battery prompt alone waits for the end of a remote play: nothing
+ * starts its content again after a prompt, and the box would switch itself off
+ * with charge left. It also waits a moment for the next track. Any other
+ * prompt, such as that of the empty battery, ends the wait. */
+#define PROMPT_LOW_BATTERY 3
+#define PROMPT_HOLD_MS 15000
+
+static bool prompt_held(void)
+{
+    if (!remote_playing && (!remote_end || figure_changed || (int32_t)(tick_ms() - remote_end) >= PROMPT_HOLD_MS))
+    {
+        return false;
+    }
+    for (unsigned i = prompt_tail; i != prompt_head; i++)
+    {
+        if (prompt_fifo[i % sizeof prompt_fifo] != PROMPT_LOW_BATTERY)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool prompt_pending(void)
 {
-    return prompt_head != prompt_tail;
+    return prompt_head != prompt_tail && !prompt_held();
 }
 
 void player_prompt(unsigned nn, bool wait)
 {
+    if (nn == PROMPT_LOW_BATTERY && remote_playing)
+    {
+        sound_chime(CHIME_SIGNAL); /* at once, the prompt follows after the content */
+    }
     prompt_push(nn, wait);
     wake();
 }
@@ -2635,6 +2663,7 @@ static void remote_play(void)
         set_busy(true);
         start_content(u, zero);
         set_busy(false);
+        remote_end = tick_ms() | 1u;
         remote_playing = preparing = false;
     }
     xp_remove();
@@ -2866,6 +2895,11 @@ static void task(void *arg)
             bool wait = prompt_wait[i];
             prompt_tail++;
             CRITICAL_EXIT();
+            if (nn == PROMPT_LOW_BATTERY && !prompt_cut && !power_low_battery())
+            {
+                debug_printf("pl: prompt 3 dropped, battery not low any more\n");
+                continue; /* charged while the prompt was held */
+            }
             set_busy(true);
             /* A prompt waits for the configured codec (up to 10 s). */
             for (unsigned w = 0; !audio_out_running() && w < 100; w++)

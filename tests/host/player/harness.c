@@ -623,6 +623,15 @@ static void act(char w)
         printf("--- low battery\n");
         low_battery = true;
         break;
+    case 'l':
+        printf("--- low battery: prompt 3\n");
+        low_battery = true;
+        player_prompt(3, false);
+        break;
+    case 'g':
+        printf("--- battery not low any more\n");
+        low_battery = false;
+        break;
     case 'z':
         printf("--- power lost\n");
         longjmp(done, 1);

@@ -546,7 +546,9 @@ The slider icon on the card of a connected box opens the remote control:
   first. A content played this way is marked *played remotely*. Music
   Assistant can start music while a figure stands on the box: the figure then
   stays silent, taking it off does not stop the music, and placing it again
-  plays the figure. An event tag has to come off first.
+  plays the figure. An event tag has to come off first. When the
+  battery gets low, only a short tone sounds; the prompt follows when the music
+  has ended.
 
 ![Playing from the library](img/en/remotelib.png)
 

@@ -184,6 +184,20 @@ fig other "0S,0K,2500s,3500r,5000P,7000i" "2D4"
 fig stop "0S,0P,2500s,3500r,5000s,5500i,6000R,6500i" "1D4 000"
 fig prompt "0S,0P,2500s,3500r,5000X,9000i" "1D4"
 fig busy "0S,0P,2000r,3000i" "2D4"
+echo "== low battery during a remote play: a tone, the prompt waits for the end of the music; the empty battery does not wait"
+low() { # name, script, the tones, prompts and states expected
+    IDLETIME=1 pt $X "$2" > $B/low.$1.log
+    got=$(sed -n '/^--- low battery/,$p' $B/low.$1.log | awk '/^--- status/ {printf "%s%s ", $4, substr($6, 1, 2)} /CHIME 0$/ {printf "tone "} /pl: (sound )?prompt [0-9]/ {sub(/.*prompt /, ""); printf "p%d%s ", $1, /dropped/ ? "-" : ""} /^--- remote (stop|play)/ {printf "%s%s ", $3, $5}')
+    echo "$1: $got"
+    [ "$got" = "$3 " ] || { echo "FAIL: $1, expected $3"; touch $B/player.failed; }
+}
+xcard
+low held "0S,0r,2000l,4000i,6000i,8000s,12000i,40000i" "tone 2C1 2C1 stop0 000 p3 000"
+low next-track "0S,0r,2000l,3000s,5000r,7000i,20000i,50000i" "tone stop0 play0 2C1 000 p3 000"
+low empty "0S,0r,2000l,4000C,9000i" "tone p3 p9 000"
+low charged "0S,0r,2000l,3000g,4000s,30000i" "tone stop0 p3- 000"
+low figure "0S,0P,2000l,9000i" "p3 2D4"
+low figure-placed "0S,0r,2000l,4000P,9000i" "tone p3 2D4"
 rm -rf $B/ccard && mkdir -p $B/ccard/CONTENT/D4C3B2A1 && cp "$TAF" $B/ccard/CONTENT/D4C3B2A1/500304E0
 gcc $SAN $DEF -I$T/cloud/inc -Itests/host/inc -Isrc -Isrc/cc3200 -o $B/cloud_test $T/cloud/harness.c src/cc3200/flashfs.c src/sdfiles.c src/taf.c src/clock.c
 echo "== cloud"
