@@ -282,6 +282,10 @@ gilt, während die Box bereit ist:
 | Dauerhaft gedimmt | Nur Custom-Firmware: Die LED ist sofort schwach, ohne Hell-Phase, auch bei Bedienung. Alle anderen Anzeigen leuchten ebenfalls gedimmt, auch das Blinken beim Laden eines Inhalts. |
 | Dauerhaft aus | Nur Custom-Firmware: Die LED ist sofort aus, ohne Hell-Phase, auch bei Bedienung. Alle anderen Anzeigen leuchten gedimmt, das Blinken beim Laden eines Inhalts entfällt. |
 
+Die Bereit-Farbe ist grün, bei tiefem Akku orange und offline weiß. Spielt
+ein Stream, der nicht auf der Karte gespeichert wird (Live-Inhalt), ist sie
+lila; blau blinkt die LED nur, bis der Stream startet.
+
 Boxen mit Original-Firmware bekommen statt der dauerhaften Werte „Gedimmt“
 bzw. „Aus“.
 

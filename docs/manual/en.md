@@ -277,6 +277,10 @@ while the box is ready:
 | Dimmed permanently | Custom firmware only: the LED is faint at once, without the bright phase, also on every action. All other displays are dimmed too, the blinking while a content loads included. |
 | Off permanently | Custom firmware only: the LED is off at once, without the bright phase, also on every action. All other displays are dimmed, and the blinking while a content loads is left out. |
 
+The ready colour is green, orange with a low battery and white offline. While
+a stream plays that is not stored on the card (live content), it is lilac; the
+LED blinks blue only until the stream starts.
+
 Boxes with the original firmware get "Dimmed" or "Off" instead of the
 permanent values.
 

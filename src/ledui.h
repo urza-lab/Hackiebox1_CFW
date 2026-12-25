@@ -14,6 +14,7 @@ typedef enum
     LED_OFF,
     LED_READY_IDLE,
     LED_READY_PLAYING,
+    LED_READY_STREAM, /* plays a stream from RAM, nothing is stored: lilac */
     LED_SYNC,
     LED_FIRMWARE_DOWNLOAD,
     LED_CONTENT_DOWNLOAD,

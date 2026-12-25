@@ -54,6 +54,7 @@ grep -q "pl: end at" $B/ram.log || { echo "FAIL: the RAM content did not play to
 grep -q "no jump in a RAM stream" $B/ram.log || { echo "FAIL: a chapter jump in a RAM stream"; exit 1; }
 grep -q "STUB RAM released" $B/ram.log || { echo "FAIL: the RAM not released"; exit 1; }
 # nothing touches the card meanwhile: without a mark per block the box takes 15 min of it for a hang and panics
+awk '/pl: play / {p = 1} p && /STUB LED stream/ {l++} p && /STUB LED (download|playing)/ {b = 1} END {exit !(l && !b)}' $B/ram.log || { echo "FAIL: a RAM stream shows as a download"; exit 1; }
 awk '/=== progress marks/ {n = $NF} END {exit !(n >= 20)}' $B/ram.log || { echo "FAIL: a RAM stream shows no progress"; exit 1; }
 [ -z "$(find $D/CONTENT -type f)" ] || { echo "FAIL: a file on the card"; find $D/CONTENT -type f; exit 1; }
 echo "== player: a RAM stream slower than the playback: it pauses and goes on with two blocks, not after each"

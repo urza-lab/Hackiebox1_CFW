@@ -381,6 +381,22 @@ static volatile bool downloading;
 static uint32_t dl_serial, retry_at, retry_wait;
 static bool dl_complete; /* completion seen (chime 7) */
 
+#if CFW_RAM_STREAM
+/* the content plays from the RAM download (cloud_ram_read), never from
+ * the card: no file, no jumps, no resume position */
+static bool ram_playing;
+#else
+#define ram_playing false
+#endif
+
+/* A stream from RAM is never complete and nothing of it stays: it has its
+ * own colour instead of the blinking of a download. */
+static led_request_t playing_led(void)
+{
+    return ram_playing ? LED_READY_STREAM : downloading && !dl_complete ? LED_CONTENT_DOWNLOAD
+                                                                        : LED_READY_PLAYING;
+}
+
 /* the end of an automatic sync (log-host command 6, the online
  * round) hands the LED back at once; the result itself waits for the idle
  * loop, and while content plays or is paused the LED stayed blue until
@@ -389,7 +405,7 @@ static void sync_led_back(void)
 {
     if (playing && !paused && !prompt_mode)
     {
-        ledui_request(downloading && !dl_complete ? LED_CONTENT_DOWNLOAD : LED_READY_PLAYING);
+        ledui_request(playing_led());
     }
     else
     {
@@ -458,14 +474,6 @@ static uint32_t heard, heard_reported; /* content frames output, at 16 kHz */
 static bool backlog_playing;           /* late positions may still be reported during this playback */
 
 static void read_ahead(void);
-
-#if CFW_RAM_STREAM
-/* the content plays from the RAM download (cloud_ram_read), never from
- * the card: no file, no jumps, no resume position */
-static bool ram_playing;
-#else
-#define ram_playing false
-#endif
 
 static void emit(const int16_t *s, unsigned frames)
 {
@@ -1195,7 +1203,7 @@ static void pause_loop(void)
     xp_timer_hold(false);
     if (!stop_request && !switch_off)
     {
-        ledui_request(downloading && !dl_complete ? LED_CONTENT_DOWNLOAD : LED_READY_PLAYING);
+        ledui_request(playing_led());
     }
     debug_verbose("pl: pause ends\n");
 }
@@ -1530,7 +1538,7 @@ static void download_complete(void)
     debug_printf("pl: download complete, audio_id %08lx (1108)\n", (unsigned long)dl_audio_id);
     if (playing && !paused)
     {
-        ledui_request(LED_READY_PLAYING);
+        ledui_request(playing_led());
     }
     sound_chime(CHIME_DOWNLOAD_COMPLETE);
 }
@@ -2111,7 +2119,7 @@ static void play_file(const uint8_t uid[8])
         jump_start = 0; /* a RAM stream always plays from its start */
     }
     /* content download until it completes, then ready */
-    ledui_request(downloading && !dl_complete ? LED_CONTENT_DOWNLOAD : LED_READY_PLAYING);
+    ledui_request(playing_led());
     preparing = false;
     playing = true;
     play_content();

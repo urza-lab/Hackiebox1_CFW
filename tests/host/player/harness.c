@@ -419,7 +419,13 @@ bool sd_room(uint32_t t, uint32_t g, volatile bool *s, uint8_t *w)
 }
 void cloud_sync_abort(void) {}
 void cloud_sync_request(bool u) { (void)u; }
-void ledui_request(led_request_t r) { (void)r; }
+void ledui_request(led_request_t r)
+{
+    if (r == LED_READY_STREAM || r == LED_CONTENT_DOWNLOAD || r == LED_READY_PLAYING)
+    {
+        printf("[%6u] STUB LED %s\n", sim_ms, r == LED_READY_STREAM ? "stream" : r == LED_READY_PLAYING ? "playing" : "download");
+    }
+}
 void log_event(log_event_t t, const uint8_t *u)
 {
     (void)u;

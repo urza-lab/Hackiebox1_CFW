@@ -66,11 +66,26 @@ static void show(rgb_t c)
 
 static volatile bool low_battery, offline;
 
-/* orange before white before green. */
+static led_request_t current = LED_OFF, remembered = LED_OFF;
+static bool oneshot; /* a one-shot pattern or colour change is current */
+
+/* orange before white before a stream's lilac before green. */
 static rgb_t ready_colour(void)
 {
-    return low_battery ? ORANGE : offline ? WHITE
-                                          : GREEN;
+    if (low_battery)
+    {
+        return ORANGE;
+    }
+    if (offline)
+    {
+        return WHITE;
+    }
+    return (oneshot ? remembered : current) == LED_READY_STREAM ? LILAC : GREEN;
+}
+
+static bool is_ready(led_request_t r)
+{
+    return r == LED_READY_IDLE || r == LED_READY_PLAYING || r == LED_READY_STREAM;
 }
 
 void ledui_low_battery(bool on)
@@ -237,9 +252,6 @@ static uint32_t bright_end;
 static bool bright_next = true;
 static rgb_t resume; /* colour reached when the fading phase was left */
 
-static led_request_t current = LED_OFF, remembered = LED_OFF;
-static bool oneshot; /* a one-shot pattern or colour change is current */
-
 static bool is_oneshot(led_request_t r)
 {
     return r >= LED_CONFIRMATION && r <= LED_EXT_LEVEL_OFF_PERM;
@@ -295,7 +307,7 @@ static void begin(led_request_t r)
         r = LED_READY_IDLE; /* off permanently: no download display; dimmed permanently shows it dimmed */
     }
     bool level_display = r >= LED_EXT_LEVEL_ON && r <= LED_EXT_LEVEL_OFF_PERM; /* shows the chosen level as it looks */
-    soft = permanent() && r != LED_READY_IDLE && r != LED_READY_PLAYING && !level_display;
+    soft = permanent() && !is_ready(r) && !level_display;
     switch (r)
     {
     case LED_OFF:
@@ -304,6 +316,7 @@ static void begin(led_request_t r)
         break;
     case LED_READY_IDLE:
     case LED_READY_PLAYING:
+    case LED_READY_STREAM:
         ready_begin();
         break;
     case LED_SYNC:
@@ -373,7 +386,7 @@ static void apply(led_request_t r)
 {
     if (r == LED_ACTIVITY)
     {
-        if (permanent() || oneshot || (current != LED_READY_IDLE && current != LED_READY_PLAYING) || pat.k != K_READY)
+        if (permanent() || oneshot || !is_ready(current) || pat.k != K_READY)
         {
             return;
         }
