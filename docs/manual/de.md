@@ -66,6 +66,7 @@ Die allgemeinen CFW-Optionen stehen unter **Einstellungen**, Abschnitt
 | CFW-Box-Einstellungen anzeigen | Zeigt den Teil *Custom Firmware* in den Box-Einstellungen. |
 | Akku anzeigen | Akkustand auf der Karte der Box. |
 | Globales Fortsetzen für alle Tonies | Jeder Tonie ohne eigene Einstellungen spielt boxübergreifend weiter ([Kapitel 9](#9-globales-fortsetzen)). |
+| Schnellere Verbindung der Box | CC3200-Boxen verbinden sich mit einem einfacheren Schlüsseltausch. Gemessen spart das bei jeder neuen Verbindung etwa 1 Sekunde (3 statt 4), Tonies mit neuem Inhalt und Streams starten also früher. Nachteil: Wer die Verbindung mitschneidet und später an den Schlüssel des Servers kommt, kann sie entschlüsseln. Im eigenen Netz meist unbedenklich; Vorgabe aus, nur im Settings level *Expert* sichtbar. |
 | Bild für Event-Tags, Sprache der Event-Ansage | Bild der Event-Tags in den Listen und die Sprache der Ansage, die eine Box mit Original-Firmware bei einem Event-Tag spielt. |
 | Custom Firmware Funktionen | Die Vorgaben für alle Boxen: Lautstärke-Limits, Ausschalten mit beiden Ohren, die drei Sperren, die Ausschaltzeiten im Akkubetrieb und auf der Ladestation. Jede Box kann sie überschreiben ([Kapitel 6](#6-box-einstellungen)). |
 | Firmware-Update | Update an oder aus, Kanal und Auslieferung für alle Boxen ([Kapitel 11](#11-box-update)). |
@@ -244,6 +245,12 @@ Die Karte einer CFW-Box zeigt:
 - den **Akku**: Prozent und Spannung. Die Prozente zählen die Laufzeit seit
   dem letzten Laden und lernen die Kapazität der Zelle; der Tooltip nennt die
   verbleibende Laufzeit und wann sich die Box zuletzt gemeldet hat.
+- die **SD**-Karte: wie viel davon belegt ist, als Balken und in Prozent; der
+  Tooltip nennt den freien Platz. Solange die Box ihn noch nicht kennt, steht
+  dort nur die Größe der Karte: gezählt wird er bei einem Download oder beim
+  Ausschalten. Wird die Karte voll, löscht die Box die ältesten Inhalte
+  selbst. Orange mit Warnzeichen heißt, dass Zugriffe wiederholt
+  fehlschlagen: die Karte ist vielleicht defekt, am besten bald ersetzen.
 - die Markierung **CFW** mit dem Build-Datum (Tooltip: die Build-Nummer).
 - den Knopf der **Fernbedienung** (Regler-Symbol, [Kapitel 10](#10-fernbedienung)).
 

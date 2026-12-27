@@ -64,6 +64,7 @@ The general CFW options are under **Settings**, section **Custom firmware**
 | Show CFW box settings | Shows the *Custom firmware* part in the box settings. |
 | Show battery | Battery state on the box card. |
 | Global resume for all tonies | Every tonie without own settings continues across boxes ([chapter 9](#9-global-resume)). |
+| Faster connection of the box | CC3200 boxes connect with a simpler key exchange. As measured this saves about 1 second on every new connection (3 instead of 4), so tonies with new content and streams start earlier. The drawback: who records the connection and later gets the key of the server can decrypt it. Mostly harmless in a home network; off by default, shown only at settings level *Expert*. |
 | Event tag picture, event notice language | Picture of event tags in the lists, and the language of the notice that a box with the original firmware plays for an event tag. |
 | Custom firmware functions | The defaults of all boxes: volume limits, switch-off with both ears, the three locks, the switch-off times on battery and on the charging station. Each box can override them ([chapter 6](#6-box-settings)). |
 | Firmware update | Update on or off, channel and delivery for all boxes ([chapter 11](#11-box-update)). |
@@ -239,6 +240,12 @@ The card of a CFW box shows:
 - the **battery**: percent and voltage. The percentage counts the running
   time since the last charge and learns the capacity of the cell; the
   tooltip gives the running time left and when the box last reported.
+- the **SD** card: how much of it is used, as a bar and in percent; the
+  tooltip gives the free space. While the box does not know it yet, only the
+  size of the card is shown: it is counted at a download or when the box
+  switches off. When the card gets full, the box deletes the oldest content
+  itself. Orange with a warning sign means that transfers keep failing: the
+  card may be failing, better replace it soon.
 - the **CFW** mark with the build date (tooltip: the build number).
 - the **remote control** button (slider icon, [chapter 10](#10-remote-control)).
 
