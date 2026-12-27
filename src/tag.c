@@ -54,6 +54,10 @@ static bool rejected_last;
 /* F8: a tag the original firmware rejects or cannot unlock may still
  * be a foreign tag; `foreign` while one is made available. */
 static bool foreign_candidate, foreign;
+/* Rounds in a row in which a tag with the UID of a figure answered but was
+ * not read. */
+#define UNREAD_ROUNDS 10
+static uint8_t unread;
 /* Result of the last failed unlock, printed once until it changes or the
  * tag is gone (a locked foreign tag fails in every round). */
 static uint8_t last_fail;
@@ -239,6 +243,25 @@ static bool foreign_inventory(uint8_t u[8])
     return r == NFC_OK;
 }
 
+/* A tag with the UID of a figure (E0 04 03) that was not read this round may
+ * only stand badly or be on its way: made available as a foreign tag it goes
+ * without its token, and teddyCloud then takes the figure for a custom one
+ * for good. It answers GET RANDOM, so one that did not is read again; one
+ * that keeps refusing both passwords is a foreign tag after UNREAD_ROUNDS.
+ * One read and rejected is a foreign tag at once. */
+static bool may_be_foreign(const uint8_t u[8], bool answered)
+{
+    if (u[5] != 0x03 || u[6] != 0x04 || u[7] != 0xE0 || rejected_last)
+    {
+        return true;
+    }
+    if (!answered)
+    {
+        return false;
+    }
+    return ++unread >= UNREAD_ROUNDS;
+}
+
 /* One addressed probe in its own field-on period. */
 static bool probe_alone(const uint8_t *u, uint8_t setting, unsigned retries)
 {
@@ -362,6 +385,8 @@ static void tag_task(void *arg)
             if (r != NFC_OK)
             {
                 last_fail = NFC_OK;
+                unread = 0;
+                rejected_last = false;
             }
             if (r == NFC_OK)
             {
@@ -391,7 +416,11 @@ static void tag_task(void *arg)
             }
             /* no tag found, or one rejected or not unlocked. */
             uint8_t u[8];
-            if (!confirmed && (r != NFC_OK || foreign_candidate) && foreign_inventory(u))
+            if (confirmed)
+            {
+                unread = 0;
+            }
+            else if ((r != NFC_OK || foreign_candidate) && foreign_inventory(u) && may_be_foreign(u, r == NFC_OK))
             {
                 foreign = true;
                 memcpy(uid, u, 8);
