@@ -479,7 +479,8 @@ den die Box noch nicht hat, wird zuerst geladen.
 
 Einschalten lässt es sich pro Tonie ([Kapitel 7](#7-tonie-einstellungen))
 oder mit **Globales Fortsetzen für alle Tonies** in den Einstellungen für
-jeden Tonie ohne eigene Einstellungen (ohne Live-Inhalte und Streams). Der
+jeden Tonie ohne eigene Einstellungen (ohne Live-Inhalte und Streams), auch
+für neue schon beim ersten Auflegen. Der
 Bearbeiten-Dialog des Tonies zeigt, wo er zuletzt gehört wurde und auf
 welcher Box er gerade spielt. Er nennt auch Boxen, deren Firmware noch kein
 globales Fortsetzen kann.

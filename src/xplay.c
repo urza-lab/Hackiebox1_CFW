@@ -895,6 +895,11 @@ const ext_settings_t *xp_profile(void)
     return &fig;
 }
 
+bool xp_global_resume(void)
+{
+    return effect(EXT_GLOBAL_RESUME, true) == 1;
+}
+
 bool xp_event_stands(void)
 {
     return ev.on;

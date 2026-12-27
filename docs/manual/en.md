@@ -469,7 +469,8 @@ have yet is downloaded first.
 
 It is switched on per tonie ([chapter 7](#7-tonie-settings)), or with
 **Global resume for all tonies** in the settings for every tonie without own
-settings (live content and streams left out). The tonie's edit dialog shows
+settings (live content and streams left out), also for new ones from the
+first time they are placed. The tonie's edit dialog shows
 where it was heard last and on which box it plays now. It also names boxes
 whose firmware cannot do global resume yet.
 

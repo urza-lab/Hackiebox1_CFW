@@ -28,6 +28,11 @@ bool xp_poll(void);
 bool xp_place(const uint8_t uid[8]);
 const ext_settings_t *xp_profile(void);
 
+/* Global resume of the placed figure: its own value, else the global
+ * file's, so that also a figure whose profile has not arrived yet goes on
+ * where another box stopped. */
+bool xp_global_resume(void);
+
 /* An event tag stands on the box; read-only, for the log activity as well. */
 bool xp_event_stands(void);
 

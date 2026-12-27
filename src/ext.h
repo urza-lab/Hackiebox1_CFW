@@ -109,7 +109,7 @@ typedef enum
     EXT_VOLUME_LOCK = 0x0A,
     EXT_IDLE_BATTERY = 0x0B, /* global only; idle power-off minutes, absent = 10 */
     EXT_IDLE_STATION = 0x0C,
-    EXT_GLOBAL_RESUME = 0x0D, /* profile only; implies resume */
+    EXT_GLOBAL_RESUME = 0x0D, /* implies resume; global: for figures without a value of their own */
 } ext_key_t;
 
 #define EXT_KEYS 14 /* keys 0 to 0x0D */

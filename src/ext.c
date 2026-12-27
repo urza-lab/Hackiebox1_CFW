@@ -137,7 +137,7 @@ static const struct
     [EXT_VOLUME_LOCK] = {1, 1u << EXT_PROFILE | 1u << EXT_GLOBAL, 1},
     [EXT_IDLE_BATTERY] = {2, 1u << EXT_GLOBAL, 65535},
     [EXT_IDLE_STATION] = {2, 1u << EXT_GLOBAL, 65535},
-    [EXT_GLOBAL_RESUME] = {1, 1u << EXT_PROFILE, 1},
+    [EXT_GLOBAL_RESUME] = {1, 1u << EXT_PROFILE | 1u << EXT_GLOBAL, 1},
 };
 
 bool ext_tbs_valid(const uint8_t *f, unsigned n)

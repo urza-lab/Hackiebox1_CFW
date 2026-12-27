@@ -2079,7 +2079,8 @@ static bool profile_on(ext_key_t k)
 /* Start position and shuffle order of a complete file; returns J. */
 static uint32_t ext_start(const uint8_t uid[8], bool ref)
 {
-    x_global = profile_on(EXT_GLOBAL_RESUME);
+    /* the value for all figures leaves out what is loaded anew each time */
+    x_global = xp_global_resume() && (hdr.audio_id != 1 || profile_on(EXT_GLOBAL_RESUME));
     ref = ref && !gres_taken;
     uint32_t j = ref ? resume.block * TAF_BLOCK : 0;
     x_resume = profile_on(EXT_RESUME) || x_global;
@@ -2432,7 +2433,7 @@ static bool connection_wait(bool *removed)
 static bool position_wait(const uint8_t uid[8])
 {
     gres_taken = false;
-    if (!profile_on(EXT_GLOBAL_RESUME))
+    if (!xp_global_resume())
     {
         return true;
     }
@@ -2488,7 +2489,7 @@ static bool position_wait(const uint8_t uid[8])
 static uint32_t position_need(const uint8_t uid[8])
 {
     ext_state_t r;
-    if (profile_on(EXT_GLOBAL_RESUME) && ext_state_get(uid, &r) && r.position && r.position < 0x7FFFF)
+    if (xp_global_resume() && ext_state_get(uid, &r) && r.position && r.position < 0x7FFFF)
     {
         return (r.position + 1) * TAF_BLOCK > 65536 ? (r.position + 1) * TAF_BLOCK : 65536;
     }

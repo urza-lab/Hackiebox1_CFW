@@ -156,6 +156,18 @@ grep -q "pl: removed at 118784" $B/g2.log || { echo "FAIL: the removal of the te
 rm -f $X/CONTENT/D4C3B2A1/500304E0; python3 $T/player/tbs.py $X state $F 0x00c0ffee 25 0 0 0 0
 CLOUD=dl:$TAF DLRATE=200 IDLETIME=1 pt $X "0S,0P,90000R" > $B/g4.log
 grep -q "pl: jump 8192 -> 102400" $B/g4.log || { echo "FAIL: not resumed after downloading up to the position"; exit 1; }
+echo "== EXT F16 global resume for all figures: a new figure without a profile asks and goes on during its download; its own value comes first"
+for v in all own; do
+    rm -rf $B/gcard.$v && mkdir -p $B/gcard.$v/CONTENT/D4C3B2A1
+    python3 $T/player/tbs.py $B/gcard.$v global gres=1
+done
+python3 $T/player/tbs.py $B/gcard.own profile $F gres=0
+for v in all own; do
+    CLOUD=dl:$TAF DLRATE=200 GRES_AID=00c0ffee GRES_POS=25 IDLETIME=1 pt $B/gcard.$v "0S,0h,0P,300a,60000R" > $B/g5.$v.log
+done
+grep -q "function 32264" $B/g5.all.log && grep -q "pl: jump 8192 -> 102400" $B/g5.all.log && grep -q "downloading" $B/g5.all.log || { echo "FAIL: a new figure did not go on at the server's position"; exit 1; }
+python3 $T/player/tbs.py $B/gcard.all showstate | grep -q "base 7" || { echo "FAIL: the position of a new figure is not kept for the other boxes"; exit 1; }
+grep -q "function 32264\|pl: jump" $B/g5.own.log && { echo "FAIL: the figure's own value does not come first"; exit 1; }
 echo "== player: a figure removed soon after it went on does not wind back, a chapter begun stays"
 xcard; python3 $T/player/tbs.py $X profile $F resume=1; python3 $T/player/tbs.py $X state $F 0x00c0ffee 20 0 0 0 0
 pt $X "0S,0P,400R" > $B/back1.log
